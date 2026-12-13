@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { wedding as w } from './wedding';
 
 const links = [['invitation','Thiệp mời'],['story','Câu chuyện'],['schedule','Lịch trình'],['venue','Địa điểm'],['album','Album']];
-const img = (name: string) => `/wedding/${name}.webp`;
+const img = (name: string) => `/wedding/${name}.jpg`;
 
 export default function Home() {
   const [menu, setMenu] = useState(false);
