@@ -6,7 +6,8 @@ import { wedding as w } from './wedding';
 import Guestbook from './guestbook';
 
 const links = [['invitation', 'Thiệp mời'], ['story', 'Câu chuyện'], ['schedule', 'Lịch trình'], ['venue', 'Địa điểm'], ['album', 'Album']];
-const img = (name: string) => `/wedding/${name}.jpg`;
+// Match the exact filename casing on case-sensitive deployment filesystems.
+const img = (name: string) => `/wedding/${name}.${name === 'venue' ? 'jpg' : 'JPG'}`;
 
 export default function Home() {
   const [menu, setMenu] = useState(false);
