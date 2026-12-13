@@ -1,16 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { connection, NextResponse } from 'next/server';
 import { parseWishInput, type Wish } from '../../wish-types';
 import { listWishes, saveWish } from '../../../lib/wishes-store';
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function GET() {
+  // Read the guestbook only at request time, never during prerendering.
+  await connection();
   try {
     return json({ wishes: await listWishes() });
   } catch {
