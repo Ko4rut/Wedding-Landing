@@ -2,32 +2,32 @@ import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Wish } from '../app/wish-types';
 
-const KEY = 'wedding:{guestbook}:wishes:v1';
 const LIMIT = 2000;
-
 function config() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) return { url, token };
-  if (url || token || process.env.NODE_ENV === 'production') {
-    throw new Error('Guestbook storage is not configured');
+  const url = process.env.GOOGLE_SHEETS_WEB_APP_URL;
+  const secret = process.env.GOOGLE_SHEETS_SECRET;
+  if (url && secret) {
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) throw new Error('Invalid Google Apps Script URL');
+    return { url, secret };
   }
+  if (url || secret || process.env.NODE_ENV === 'production') throw new Error('Guestbook storage is not configured');
   return null;
 }
 
-async function redis<T>(command: (string | number)[]): Promise<T> {
+async function sheets(action: 'list' | 'append', wish?: Wish) {
   const settings = config();
-  if (!settings) throw new Error('Redis is not configured');
+  if (!settings) throw new Error('Google Sheets is not configured');
   const response = await fetch(settings.url, {
     method: 'POST',
-    headers: { Authorization: 'Bearer ' + settings.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, secret: settings.secret, wish }),
     cache: 'no-store',
-    signal: AbortSignal.timeout(8000),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(18000),
   });
-  const data = await response.json() as { result: T; error?: string };
-  if (!response.ok || data.error) throw new Error('Guestbook storage request failed');
-  return data.result;
+  const data = await response.json() as { ok: boolean; wishes?: Wish[]; status?: 'saved' | 'full' | 'busy' };
+  if (!response.ok || !data.ok) throw new Error('Guestbook storage request failed');
+  return data;
 }
 
 const localDir = path.join(process.cwd(), '.data');
@@ -45,11 +45,12 @@ async function localWishes(): Promise<Wish[]> {
 
 export async function listWishes(): Promise<Wish[]> {
   if (!config()) return localWishes();
-  const rows = await redis<string[]>(['LRANGE', KEY, 0, LIMIT - 1]);
-  return rows.map(row => JSON.parse(row) as Wish);
+  const data = await sheets('list');
+  if (!Array.isArray(data.wishes)) throw new Error('Invalid guestbook response');
+  return data.wishes;
 }
 
-// Serialize dev writes so simultaneous submissions do not race the capacity check.
+// Serialize local development writes.
 let queue: Promise<unknown> = Promise.resolve();
 export async function saveWish(wish: Wish): Promise<'saved' | 'full' | 'busy'> {
   if (!config()) {
@@ -62,9 +63,7 @@ export async function saveWish(wish: Wish): Promise<'saved' | 'full' | 'busy'> {
     queue = task.catch(() => {});
     return task;
   }
-
-  // Atomically cap storage without deleting older wishes and limit burst writes globally.
-  const script = "if redis.call('LLEN', KEYS[1]) >= tonumber(ARGV[1]) then return -1 end; local count = redis.call('INCR', KEYS[2]); if count == 1 then redis.call('EXPIRE', KEYS[2], 60) end; if count > 40 then return -2 end; return redis.call('LPUSH', KEYS[1], ARGV[2])";
-  const result = await redis<number>(['EVAL', script, 2, KEY, 'wedding:{guestbook}:rate:v1', LIMIT, JSON.stringify(wish)]);
-  return result === -1 ? 'full' : result === -2 ? 'busy' : 'saved';
+  const data = await sheets('append', wish);
+  if (data.status !== 'saved' && data.status !== 'full' && data.status !== 'busy') throw new Error('Invalid guestbook response');
+  return data.status;
 }
