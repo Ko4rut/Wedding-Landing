@@ -51,7 +51,7 @@ export default function Home() {
         </div>
 
         <div className="footer-copyright">
-          © {new Date().getFullYear()} Nguyễn Toàn Thắng (
+          © 2026 Nguyễn Toàn Thắng (
           <a
             href="https://github.com/Ko4rut"
             target="_blank"
