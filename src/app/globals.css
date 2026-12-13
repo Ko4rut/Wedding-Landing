@@ -28,3 +28,29 @@
 .wish-empty{border:1px dashed #b7a99a;padding:32px 20px;text-align:center;color:var(--muted)}
 .wish-error{color:#8b382c;font-size:.85rem;margin-bottom:8px}
 @media(max-width:700px){.guestbook-grid{grid-template-columns:1fr}.guestbook-intro{margin-bottom:32px}.wish-wall-header{align-items:flex-start}.wish-card{padding:18px}}
+.site-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+}
+
+.footer-copyright {
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff20;
+  text-align: center;
+  font-size: 11px;
+  color: #d7cec2;
+}
+
+.footer-copyright a:hover {
+  text-decoration: underline;
+}
